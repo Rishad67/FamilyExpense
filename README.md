@@ -1,6 +1,7 @@
 # Family Expense Ledger PWA
 
-Expense-only shared family ledger for 2–3 users. Currency: BDT.
+Expense-only shared family ledger for 2–3 users. Currency: BDT (৳).
+Built with **React + Vite + Supabase** as an installable PWA.
 
 ## Data model
 Only two domain tables:
@@ -9,21 +10,52 @@ Only two domain tables:
 
 `for_member_id` references a member. A NULL value means **General (whole family)**. Category is plain text, not a separate table.
 
-## Setup
+## Prerequisites
+- **Node.js 20+** (or 18.18+) and npm.
+
+## Supabase setup
 1. Create a Supabase project: https://supabase.com
 2. In Authentication → Users, create one shared family email/password account.
 3. Run all of `schema.sql` in Supabase SQL Editor.
 4. In Project Settings → API (or Connect), copy the Project URL and anon/publishable key.
-5. Put those values in `app.js` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-6. Run locally with `python -m http.server 8000`, then visit http://localhost:8000.
-7. Deploy this folder to Cloudflare Pages or another HTTPS static host. Install from the browser as a PWA.
+
+## Local development
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure Supabase credentials (optional if using the fallback values already in `src/lib/supabase.js`):
+   ```bash
+   cp .env.example .env
+   ```
+   Edit `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Environment variables take precedence over the fallback constants in `src/lib/supabase.js`.
+3. Start the dev server (with hot module reload and no service worker):
+   ```bash
+   npm run dev
+   ```
+   Open the local URL printed by Vite (default http://localhost:5173).
+
+## Production build & deployment
+1. Build static assets into `dist/`:
+   ```bash
+   npm run build
+   ```
+2. Test the production build (including the PWA service worker) locally:
+   ```bash
+   npm run preview
+   ```
+3. Deploy to Cloudflare Pages, Netlify, Vercel, or any HTTPS static host:
+   - **Build command:** `npm run build`
+   - **Output directory:** `dist`
+   - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment variables (or rely on the values in `src/lib/supabase.js`).
+4. Open the HTTPS URL and install from the browser as a PWA.
 
 ## Security
-The database permits authenticated users only. Because the family shares one login, every person with the credentials has equal access to add and delete records. Never put a service-role/secret key in frontend code. Do not store bank credentials, card numbers, PINs, or other sensitive payment secrets.
+The database permits authenticated users only. Because the family shares one login, every person with the credentials has equal access to add and delete records. Never put a service-role/secret key in frontend code or `VITE_*` variables (they are bundled into client code). Only use the Supabase anon/publishable key. Do not store bank credentials, card numbers, PINs, or other sensitive payment secrets.
 
 ## Notes
-- Internet is required for database operations. The service worker loads fresh app files when online and falls back to cached files offline; it does not queue offline expenses. The ledger also re-fetches data automatically when you return to the browser tab.
-- The current version includes expense entry (single save or queue several via Add to list and save together in one batch), member management, general/member beneficiary, expense filters (from date [default: 10 days ago], to date [default: today], category [default: All categories], member [default: All members & General]), Today / This Week / This Month / This Year analytics, daily average (This Year total divided by days elapsed in the current year) and deletion.
-- The four dashboard sections (Expense overview, Expense ledger, Add expense, Add member) are stacked full width and expand/collapse when their header is clicked. Overview is expanded by default; the other three start collapsed.
+- Internet is required for database operations. In production builds, the service worker loads fresh app files when online and falls back to cached files offline; it does not queue offline expenses. The service worker is not registered in `npm run dev` so hot reload never serves stale code. The ledger also re-fetches data automatically when you return to the browser tab.
+- The current version includes expense entry (single save, or queue several via **Add to list** and save together with **Save all** — the form fully resets to defaults after each **Add to list**), member management, general/member beneficiary, expense filters (from date [default: 10 days ago], to date [default: today], category [default: All categories], member [default: All members & General]), Today / This Week / This Month / This Year analytics, daily average (This Year total divided by days elapsed in the current year) and deletion.
+- The four dashboard sections (Expense overview, Expense ledger, Add expense, and Members with member chips in the header) are stacked full width and expand/collapse when their header is clicked. Overview is expanded by default; the other three start collapsed.
 - Export/backup, editing, category reports and real-time subscriptions are not included yet. Export important records periodically.
 - Review Supabase free-tier quotas and inactivity policies before relying on it for long-term records.

@@ -120,19 +120,24 @@
     .section-body{padding:20px 22px 22px}
     .section-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 
-    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
-    .stat{padding:18px 18px 16px}
+    .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0}
+    .stat{padding:16px}
     .stat-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:#62766a}
     .stat-label .dot{width:8px;height:8px;border-radius:50%;background:#8eb89d;flex:0 0 auto}
     .stat small{color:inherit;font-size:inherit}
-    .stat strong{display:block;margin-top:10px;font-size:26px;line-height:1.2;letter-spacing:-.02em;color:#173525}
+    .stat strong{display:block;margin-top:10px;font-size:22px;line-height:1.2;letter-spacing:-.02em;color:#173525}
     .stat-note{margin-top:6px;font-size:12px;color:#7a8a81}
 
     .expense-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
     .expense-form-grid > div{min-width:0}
     .span-2{grid-column:1 / -1}
-    .form-actions{display:flex;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}
-    .form-actions #saveBtn{min-width:180px}
+    .form-tip{margin:16px 0 0;font-size:13px}
+    .form-actions{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+    .form-actions #saveBtn{min-width:170px}
+    .draft-panel{margin-top:20px;border-top:1px dashed var(--line);padding-top:16px}
+    .draft-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+    .draft-header strong{font-size:14px;color:#24533a}
+    .draft-hint{margin-top:10px;font-size:12px}
 
     .filters{
       display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
@@ -174,7 +179,18 @@
     .footer{
       margin-top:24px;padding:8px 0;text-align:center;color:#819188;font-size:12px;
     }
+    .toast{
+      position:fixed;right:20px;bottom:20px;z-index:50;max-width:min(380px,calc(100vw - 40px));
+      padding:12px 16px;border-radius:12px;background:#1f4d36;color:#fff;font-size:14px;font-weight:600;
+      box-shadow:0 10px 28px rgba(20,45,30,.24);opacity:0;transform:translateY(8px);pointer-events:none;
+      transition:opacity .2s ease,transform .2s ease;
+    }
+    .toast.show{opacity:1;transform:translateY(0)}
+    .toast.error{background:#9e332d}
 
+    @media (max-width: 1020px){
+      .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    }
     @media (max-width: 920px){
       .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
@@ -195,13 +211,14 @@
       .amount-tools{gap:10px}
     }
     @media (max-width: 560px){
-      .grid,.filters{grid-template-columns:1fr}
+      .filters{grid-template-columns:1fr}
       .summary-side{width:100%;justify-content:space-between}
       .member-form{flex-direction:column;align-items:stretch}
       .expense-row{flex-direction:column;align-items:stretch}
       .amount-tools{justify-content:space-between;padding-top:10px;border-top:1px dashed var(--line-soft)}
     }
     @media (max-width: 420px){
+      .grid{grid-template-columns:1fr}
       .top-inner{align-items:flex-start}
       .brand-mark{width:38px;height:38px}
     }
@@ -276,6 +293,11 @@
                 <strong id="yearTotal">৳0</strong>
                 <div class="stat-note">Current calendar year</div>
               </div>
+              <div class="stat">
+                <div class="stat-label"><span class="dot" aria-hidden="true"></span><small>Average</small></div>
+                <strong id="dailyAvgTotal">৳0</strong>
+                <div class="stat-note">Per day this year</div>
+              </div>
             </div>
           </div>
         </details>
@@ -304,11 +326,14 @@
               </div>
               <div class="filter-field">
                 <label for="categoryFilter">Category</label>
-                <select id="categoryFilter" aria-label="Filter by category"></select>
+                <select id="categoryFilter" aria-label="Filter by category">
+                  <option value="all">All categories</option>
+                </select>
               </div>
               <div class="filter-field">
                 <label for="memberFilter">Member</label>
                 <select id="memberFilter" aria-label="Filter by member">
+                  <option value="all">All members &amp; General</option>
                   <option value="general">General (whole family)</option>
                 </select>
               </div>
@@ -328,12 +353,12 @@
           <summary class="section-summary">
             <div class="summary-main">
               <div class="summary-title">Add expense</div>
-              <div class="summary-sub">Record a household expense in BDT (৳)</div>
+              <div class="summary-sub">Add one expense directly, or queue several to save together</div>
             </div>
             <div class="summary-side"><span class="chevron" aria-hidden="true"></span></div>
           </summary>
           <div class="section-body">
-            <form id="expenseForm">
+            <form id="expenseForm" novalidate>
               <div class="expense-form-grid">
                 <div class="span-2">
                   <label for="description">Description</label>
@@ -358,11 +383,22 @@
                   <input id="expenseDate" type="date" required>
                 </div>
               </div>
+              <p class="muted form-tip">Use <strong>Add to list</strong> to queue multiple expenses, then press <strong>Save</strong> once to update all of them. Or press <strong>Save</strong> directly for a single expense.</p>
               <div class="form-actions">
+                <button id="addToListBtn" class="secondary" type="button">Add to list</button>
                 <button id="saveBtn" type="submit">Save expense</button>
                 <div id="formMessage" class="muted" role="status" aria-live="polite"></div>
               </div>
             </form>
+
+            <div id="draftPanel" class="draft-panel hidden">
+              <div class="draft-header">
+                <strong id="draftSummary">Pending expenses</strong>
+                <button id="clearDraftsBtn" class="secondary btn-small" type="button">Clear list</button>
+              </div>
+              <div id="draftList" class="list-wrap"></div>
+              <p class="muted draft-hint">These items are queued only. Press Save to write them all to the ledger at once.</p>
+            </div>
           </div>
         </details>
 
@@ -391,6 +427,7 @@
     </section>
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

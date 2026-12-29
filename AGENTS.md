@@ -25,7 +25,8 @@
 - Do not add storage/flows for bank credentials, card numbers, PINs, or other sensitive payment secrets.
 
 ## PWA / operational gotchas
-- Service worker uses network-first for same-origin GETs with cache fallback (`SHELL` in `sw.js`, `skipWaiting`/`clients.claim` enabled); it does **not** queue offline expense writes. Network/Supabase is required for data operations.
+- Service worker uses network-first with `cache: "no-cache"` for same-origin GETs plus cache fallback (`SHELL` in `sw.js`, `skipWaiting`/`clients.claim` enabled, registered with `updateViaCache: "none"`); it does **not** queue offline expense writes. Network/Supabase is required for data operations.
+- `app.js` intentionally reloads the page once on `controllerchange` (when an existing SW is replaced) so new versions apply automatically; preserve that pairing if editing SW registration.
 - When changing cached assets or shell behavior, bump `CACHE` in `sw.js` and keep the `SHELL` list accurate.
 - `schema.sql` currently contains duplicated RLS/GRANT/policy statements near the end; check for conflicts before extending it and keep the final policy intent clear.
 - README is the only product/setup doc; update it when setup, security, or user-visible behavior changes.

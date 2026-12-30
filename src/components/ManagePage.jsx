@@ -5,7 +5,7 @@ export default function ManagePage({
   members,
   descriptions,
   onAddMember,
-  onDeleteMember,
+  onUpdateMember,
   onAddDescription,
   onDeleteDescription,
   onNotify,
@@ -14,6 +14,10 @@ export default function ManagePage({
   const [memberName, setMemberName] = useState("");
   const [memberMsg, setMemberMsg] = useState(null);
   const [memberBusy, setMemberBusy] = useState(false);
+  // Members are never deleted (expenses may reference them); names can be edited.
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
 
   const [descText, setDescText] = useState("");
   const [descCategory, setDescCategory] = useState(CATEGORIES[0]);
@@ -36,6 +40,31 @@ export default function ManagePage({
       onNotify(text, true);
     } finally {
       setMemberBusy(false);
+    }
+  }
+
+  function startEditMember(m) {
+    setEditingId(m.id);
+    setEditName(m.name);
+    setMemberMsg(null);
+  }
+
+  async function handleSaveMember(e, id) {
+    e.preventDefault();
+    const trimmed = editName.trim();
+    if (!trimmed) return;
+    setEditBusy(true);
+    try {
+      await onUpdateMember(id, trimmed);
+      setEditingId(null);
+      setMemberMsg({ text: "Member updated.", error: false });
+      onNotify("Member updated.");
+    } catch (err) {
+      const text = err.message || "Could not update member.";
+      setMemberMsg({ text, error: true });
+      onNotify(text, true);
+    } finally {
+      setEditBusy(false);
     }
   }
 
@@ -104,24 +133,62 @@ export default function ManagePage({
 
           <div className="list-wrap manage-list">
             {members.length ? (
-              members.map((m) => (
-                <div className="expense-row" key={m.id}>
-                  <div className="expense-main">
-                    <div className="expense-title">{m.name}</div>
+              members.map((m) =>
+                editingId === m.id ? (
+                  <form
+                    className="expense-row member-edit-form"
+                    key={m.id}
+                    onSubmit={(e) => handleSaveMember(e, m.id)}
+                  >
+                    <input
+                      className="member-edit-input"
+                      aria-label={`New name for ${m.name}`}
+                      required
+                      maxLength={60}
+                      autoFocus
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingId(null);
+                      }}
+                    />
+                    <div className="amount-tools">
+                      <button
+                        className="btn-small"
+                        type="submit"
+                        disabled={editBusy || !editName.trim()}
+                      >
+                        Save
+                      </button>
+                      <button
+                        className="secondary btn-small"
+                        type="button"
+                        disabled={editBusy}
+                        onClick={() => setEditingId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="expense-row" key={m.id}>
+                    <div className="expense-main">
+                      <div className="expense-title">{m.name}</div>
+                    </div>
+                    <div className="amount-tools">
+                      <button
+                        className="secondary btn-small"
+                        type="button"
+                        onClick={() => startEditMember(m)}
+                        title="Edit member name"
+                        aria-label={`Edit member ${m.name}`}
+                      >
+                        Edit
+                      </button>
+                    </div>
                   </div>
-                  <div className="amount-tools">
-                    <button
-                      className="danger smallbtn"
-                      type="button"
-                      onClick={() => onDeleteMember(m.id)}
-                      title="Delete member"
-                      aria-label={`Delete member ${m.name}`}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              ))
+                )
+              )
             ) : (
               <p className="empty-state">No members added yet.</p>
             )}

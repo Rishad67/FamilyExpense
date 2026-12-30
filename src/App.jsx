@@ -275,16 +275,14 @@ export default function App() {
     await loadData();
   }
 
-  async function handleDeleteMember(id) {
-    if (!window.confirm("Delete this member? Their expenses will become All Members.")) return;
-    try {
-      const { error } = await supabase.from("members").delete().eq("id", id);
-      if (error) throw error;
-      await loadData();
-      notify("Member deleted.");
-    } catch (err) {
-      notify(err.message || "Could not delete member.", true);
-    }
+  // Members are never deleted (expenses may reference them); only renamed.
+  async function handleUpdateMember(id, name) {
+    const { error } = await supabase
+      .from("members")
+      .update({ name })
+      .eq("id", id);
+    if (error) throw error;
+    await loadData();
   }
 
   async function handleAddDescription(text, category) {
@@ -344,7 +342,7 @@ export default function App() {
             members={members}
             descriptions={descriptions}
             onAddMember={handleAddMember}
-            onDeleteMember={handleDeleteMember}
+            onUpdateMember={handleUpdateMember}
             onAddDescription={handleAddDescription}
             onDeleteDescription={handleDeleteDescription}
             onNotify={notify}

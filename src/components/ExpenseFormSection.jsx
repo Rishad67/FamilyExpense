@@ -4,6 +4,7 @@ import Section from "./Section.jsx";
 
 export default function ExpenseFormSection({
   members,
+  descriptions,
   onSaveExpenses,
   onNotify,
   open,
@@ -18,20 +19,37 @@ export default function ExpenseFormSection({
   const updateField = (field, value) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
+  // Descriptions are picked from the dropdown, filtered by the chosen category.
+  const categoryDescriptions = descriptions.filter(
+    (d) => d.category === form.category
+  );
+
+  function handleCategoryChange(value) {
+    setForm((prev) => ({
+      ...prev,
+      category: value,
+      description: descriptions.some(
+        (d) => d.category === value && d.text === prev.description
+      )
+        ? prev.description
+        : "",
+    }));
+  }
+
   const hasFormInput = Boolean(form.description.trim() || form.amount.trim());
   const saveCount = drafts.length + (hasFormInput ? 1 : 0);
   const saveLabel = saveCount > 1 ? `Save all (${saveCount})` : "Save expense";
 
   function memberLabel(id) {
-    if (!id) return "General";
-    return members.find((m) => m.id === id)?.name || "General";
+    if (!id) return "All Members";
+    return members.find((m) => m.id === id)?.name || "All Members";
   }
 
   function readFormRow() {
     const amount = Number(form.amount);
     const description = form.description.trim();
     if (!description) {
-      setMessage({ text: "Enter a description.", error: true });
+      setMessage({ text: "Select a description.", error: true });
       descriptionRef.current?.focus();
       return null;
     }
@@ -117,16 +135,39 @@ export default function ExpenseFormSection({
       <form onSubmit={handleSubmit} noValidate>
         <div className="expense-form-grid">
           <div>
+            <label htmlFor="category">Category</label>
+            <select
+              id="category"
+              value={form.category}
+              onChange={(e) => handleCategoryChange(e.target.value)}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label htmlFor="description">Description</label>
-            <input
+            <select
               ref={descriptionRef}
               id="description"
-              maxLength={200}
               required
-              placeholder="e.g. Monthly groceries"
               value={form.description}
               onChange={(e) => updateField("description", e.target.value)}
-            />
+            >
+              <option value="">
+                {categoryDescriptions.length
+                  ? "Select a description"
+                  : "No descriptions — add in Manage"}
+              </option>
+              {categoryDescriptions.map((d) => (
+                <option key={d.id} value={d.text}>
+                  {d.text}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label htmlFor="forMember">For</label>
@@ -135,24 +176,10 @@ export default function ExpenseFormSection({
               value={form.forMember}
               onChange={(e) => updateField("forMember", e.target.value)}
             >
-              <option value="">General (whole family)</option>
+              <option value="">All Members</option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="category">Category</label>
-            <select
-              id="category"
-              value={form.category}
-              onChange={(e) => updateField("category", e.target.value)}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
                 </option>
               ))}
             </select>
@@ -184,7 +211,8 @@ export default function ExpenseFormSection({
 
         <p className="muted form-tip">
           Queue several with <strong>Add to list</strong> and save in one batch, or{" "}
-          <strong>Save</strong> a single expense directly.
+          <strong>Save</strong> a single expense directly. Descriptions are managed
+          per category on the Manage page.
         </p>
 
         <div className="form-actions">
@@ -230,8 +258,11 @@ export default function ExpenseFormSection({
                 <div className="expense-main">
                   <div className="expense-title">{d.description}</div>
                   <div className="expense-meta">
-                    <span className="meta-pill">{d.category}</span>For:{" "}
-                    {memberLabel(d.for_member_id)} · {d.date}
+                    <span className="meta-pill">{d.category}</span>
+                    <span className="meta-pill meta-member">
+                      {memberLabel(d.for_member_id)}
+                    </span>
+                    <span className="meta-pill meta-date">{d.date}</span>
                   </div>
                 </div>
                 <div className="amount-tools">

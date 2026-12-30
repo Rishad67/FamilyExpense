@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "Medical",
   "Education",
   "Shopping",
+  "Asset",
   "Donation",
 ];
 
@@ -34,7 +35,7 @@ export function addDays(date, days) {
 
 export const defaultFilters = () => {
   const now = today();
-  return { from: addDays(now, -10), to: now, category: "all", member: "all" };
+  return { from: addDays(now, -10), to: now, category: "all", member: "general" };
 };
 
 export const defaultExpenseForm = () => ({

@@ -28,9 +28,12 @@ export default function TrashPage({ trash, onRestore, onBack }) {
               <div className="expense-main">
                 <div className="expense-title">{t.description}</div>
                 <div className="expense-meta">
-                  <span className="meta-pill">{t.category}</span>For:{" "}
-                  {t.members?.name || "General"} · {t.date} · Deleted{" "}
-                  {t.deleted_at ? t.deleted_at.slice(0, 10) : ""}
+                  <span className="meta-pill">{t.category}</span>
+                  <span className="meta-pill meta-member">
+                    {t.members?.name || "All Members"}
+                  </span>
+                  <span className="meta-pill meta-date">{t.date}</span>
+                  · Deleted {t.deleted_at ? t.deleted_at.slice(0, 10) : ""}
                 </div>
               </div>
               <div className="amount-tools">

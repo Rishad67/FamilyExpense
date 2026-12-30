@@ -32,7 +32,7 @@
 
 ## Data & security constraints
 - Domain model is intentionally small: only `members` and `expenses` tables.
-- `expenses.for_member_id` is nullable; `NULL` means **General (whole family)**. Preserve this meaning in UI, filters (`"general"` vs `"all"`), and queries.
+- `expenses.for_member_id` is nullable; `NULL` means **All Members**. Preserve this meaning in UI, filters (`"general"` vs `"all"`), and queries.
 - Categories are hardcoded in `src/lib/constants.js` (`CATEGORIES`), not a DB table.
 - App uses a shared family Supabase email/password login; authenticated users have equal CRUD access by design.
 - Frontend must use only Supabase project URL + anon/publishable key (`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` or fallback in `src/lib/supabase.js`). Never add a service-role/secret key to code or `VITE_*` env vars.

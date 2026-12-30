@@ -1,4 +1,4 @@
-const CACHE = "family-expense-shell-v25";
+const CACHE = "family-expense-shell-v29";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {

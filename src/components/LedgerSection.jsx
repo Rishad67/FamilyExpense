@@ -18,15 +18,13 @@ export default function LedgerSection({
   const { from, to, category, member } = filters;
   const invalidRange = Boolean(from && to && from > to);
 
+  // Member filter: "general" (All Members) shows every expense; otherwise only that member's.
   const visible = expenses.filter(
     (e) =>
       (!from || e.date >= from) &&
       (!to || e.date <= to) &&
       (category === "all" || e.category === category) &&
-      (member === "all" ||
-        (member === "general"
-          ? e.for_member_id === null
-          : e.for_member_id === member))
+      (member === "general" || e.for_member_id === member)
   );
 
   const visibleTotal = visible.reduce((s, x) => s + Number(x.amount), 0);
@@ -92,7 +90,7 @@ export default function LedgerSection({
             value={category}
             onChange={(e) => update("category", e.target.value)}
           >
-            <option value="all">All categories</option>
+            <option value="all">All Categories</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -108,8 +106,7 @@ export default function LedgerSection({
             value={member}
             onChange={(e) => update("member", e.target.value)}
           >
-            <option value="all">All members &amp; General</option>
-            <option value="general">General (whole family)</option>
+            <option value="general">All Members</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -133,8 +130,11 @@ export default function LedgerSection({
               <div className="expense-main">
                 <div className="expense-title">{e.description}</div>
                 <div className="expense-meta">
-                  <span className="meta-pill">{e.category}</span>For:{" "}
-                  {e.members?.name || "General"} · {e.date}
+                  <span className="meta-pill">{e.category}</span>
+                  <span className="meta-pill meta-member">
+                    {e.members?.name || "All Members"}
+                  </span>
+                  <span className="meta-pill meta-date">{e.date}</span>
                 </div>
               </div>
               <div className="amount-tools">

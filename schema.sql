@@ -2,7 +2,7 @@
 -- for 30 days after deletion, then cleared; restorable in that window).
 -- Run this whole file in the Supabase SQL Editor: every statement is idempotent,
 -- so it is safe to re-run at any time. On an existing project you may also run
--- only section 5 (Trash) to add the trash table.
+-- only section 5 (Trash) or section 6 (Descriptions) to add those tables.
 
 -- ============================================================
 -- 1. Extensions
@@ -62,7 +62,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE
 ON TABLE public.expenses
 TO authenticated;
 
--- General expenses have for_member_id = NULL.
+-- Expenses with for_member_id = NULL are for All Members.
 -- Only authenticated users can access data. Do not enable anonymous access.
 -- The shared login intentionally gives all family users equal permissions.
 
@@ -94,4 +94,31 @@ with check (auth.uid() is not null);
 
 GRANT SELECT, INSERT, UPDATE, DELETE
 ON TABLE public.trash
+TO authenticated;
+
+-- ============================================================
+-- 6. Descriptions table (new) — run this section alone on existing projects
+--    Reusable expense descriptions (English or Bengali text) per category,
+--    picked from a dropdown in the Add expense form.
+-- ============================================================
+create extension if not exists pgcrypto;
+
+create table if not exists public.descriptions (
+  id uuid primary key default gen_random_uuid(),
+  text varchar(200) not null check (char_length(trim(text)) between 1 and 200),
+  category varchar(60) not null check (char_length(trim(category)) between 1 and 60)
+);
+
+create unique index if not exists descriptions_category_text_idx
+on public.descriptions(category, text);
+
+alter table public.descriptions enable row level security;
+
+drop policy if exists "shared family account manages descriptions" on public.descriptions;
+create policy "shared family account manages descriptions" on public.descriptions
+for all to authenticated using (auth.uid() is not null)
+with check (auth.uid() is not null);
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLE public.descriptions
 TO authenticated;

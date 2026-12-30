@@ -7,7 +7,7 @@ import OverviewSection from "./components/OverviewSection.jsx";
 import LedgerSection from "./components/LedgerSection.jsx";
 import TrashPage from "./components/TrashPage.jsx";
 import ExpenseFormSection from "./components/ExpenseFormSection.jsx";
-import AddMemberSection from "./components/AddMemberSection.jsx";
+import ManagePage from "./components/ManagePage.jsx";
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -15,13 +15,14 @@ export default function App() {
   const [members, setMembers] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [trash, setTrash] = useState([]);
-  const [view, setView] = useState("home"); // "home" (dashboard) or "trash" (separate page)
+  const [descriptions, setDescriptions] = useState([]);
+  // "home" (dashboard) or a separate page: "trash" / "manage"
+  const [view, setView] = useState("home");
   const [filters, setFilters] = useState(defaultFilters);
   const [openSections, setOpenSections] = useState({
     overview: true,
     ledger: false,
     expense: false,
-    member: false,
   });
   const [toast, setToast] = useState(null);
 
@@ -102,6 +103,15 @@ export default function App() {
       )
       .order("deleted_at", { ascending: false });
     setTrash(t.error ? [] : t.data || []);
+
+    // Descriptions (dropdown choices per category). Non-fatal if the table
+    // does not exist yet (run section 6 of the updated schema.sql).
+    const d = await supabase
+      .from("descriptions")
+      .select("id,text,category")
+      .order("category")
+      .order("text");
+    setDescriptions(d.error ? [] : d.data || []);
   }, []);
 
   // Load data on login; clear in-memory data and reset filters on logout.
@@ -110,13 +120,13 @@ export default function App() {
       setMembers([]);
       setExpenses([]);
       setTrash([]);
+      setDescriptions([]);
       setView("home");
       setFilters(defaultFilters());
       setOpenSections({
         overview: true,
+        expense: true,
         ledger: false,
-        expense: false,
-        member: false,
       });
       return;
     }
@@ -182,7 +192,7 @@ export default function App() {
     setFilters((prev) => ({
       ...prev,
       category: "all",
-      member: "all",
+      member: "general",
       from: prev.from && minDate < prev.from ? minDate : prev.from,
       to: prev.to && maxDate > prev.to ? maxDate : prev.to,
     }));
@@ -265,15 +275,47 @@ export default function App() {
     await loadData();
   }
 
+  async function handleDeleteMember(id) {
+    if (!window.confirm("Delete this member? Their expenses will become All Members.")) return;
+    try {
+      const { error } = await supabase.from("members").delete().eq("id", id);
+      if (error) throw error;
+      await loadData();
+      notify("Member deleted.");
+    } catch (err) {
+      notify(err.message || "Could not delete member.", true);
+    }
+  }
+
+  async function handleAddDescription(text, category) {
+    const { error } = await supabase
+      .from("descriptions")
+      .insert({ text, category });
+    if (error) throw error;
+    await loadData();
+  }
+
+  async function handleDeleteDescription(id) {
+    if (!window.confirm("Delete this description?")) return;
+    try {
+      const { error } = await supabase.from("descriptions").delete().eq("id", id);
+      if (error) throw error;
+      await loadData();
+      notify("Description deleted.");
+    } catch (err) {
+      notify(err.message || "Could not delete description.", true);
+    }
+  }
+
   return (
     <>
       <Header
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
-        trashView={view === "trash"}
+        view={view}
         trashCount={trash.length}
-        onToggleTrashView={() =>
-          setView((v) => (v === "trash" ? "home" : "trash"))
+        onToggleView={(target) =>
+          setView((v) => (v === target ? "home" : target))
         }
       />
 
@@ -297,6 +339,17 @@ export default function App() {
             onRestore={handleRestoreExpense}
             onBack={() => setView("home")}
           />
+        ) : view === "manage" ? (
+          <ManagePage
+            members={members}
+            descriptions={descriptions}
+            onAddMember={handleAddMember}
+            onDeleteMember={handleDeleteMember}
+            onAddDescription={handleAddDescription}
+            onDeleteDescription={handleDeleteDescription}
+            onNotify={notify}
+            onBack={() => setView("home")}
+          />
         ) : (
           <section>
             <div className="sections-stack">
@@ -305,6 +358,14 @@ export default function App() {
                 open={openSections.overview}
                 onToggle={() => toggleSection("overview")}
                 onRefresh={handleRefresh}
+              />
+              <ExpenseFormSection
+                members={members}
+                descriptions={descriptions}
+                onSaveExpenses={handleSaveExpenses}
+                onNotify={notify}
+                open={openSections.expense}
+                onToggle={() => toggleSection("expense")}
               />
               <LedgerSection
                 expenses={expenses}
@@ -316,20 +377,6 @@ export default function App() {
                 open={openSections.ledger}
                 onToggle={() => toggleSection("ledger")}
                 sectionRef={ledgerRef}
-              />
-              <ExpenseFormSection
-                members={members}
-                onSaveExpenses={handleSaveExpenses}
-                onNotify={notify}
-                open={openSections.expense}
-                onToggle={() => toggleSection("expense")}
-              />
-              <AddMemberSection
-                members={members}
-                onAddMember={handleAddMember}
-                onNotify={notify}
-                open={openSections.member}
-                onToggle={() => toggleSection("member")}
               />
             </div>
             <div className="footer">

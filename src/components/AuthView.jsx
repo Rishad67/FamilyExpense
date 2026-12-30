@@ -60,7 +60,7 @@ export default function AuthView({ configured, onSignIn }) {
         </button>
       </form>
       <p className="muted stack-sm">
-        Create the shared account in Supabase Authentication → Users before signing in.
+        Shared account is created in Supabase Authentication → Users.
       </p>
       <div
         className={`muted stack-sm${message?.error ? " error" : ""}`}

@@ -32,15 +32,21 @@ export default function OverviewSection({ expenses, open, onToggle, onRefresh })
     <Section
       title="Expense overview"
       subtitle={todayLabel}
+      side={
+        <button
+          className="secondary btn-small"
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRefresh();
+          }}
+        >
+          Refresh
+        </button>
+      }
       open={open}
       onToggle={onToggle}
     >
-      <div className="section-toolbar">
-        <span className="muted">Overall totals across all household expenses</span>
-        <button className="secondary btn-small" type="button" onClick={onRefresh}>
-          Refresh
-        </button>
-      </div>
       <div className="grid analytics-grid" aria-label="Expense totals">
         <div className="stat">
           <div className="stat-label">
@@ -48,7 +54,6 @@ export default function OverviewSection({ expenses, open, onToggle, onRefresh })
             <small>Today</small>
           </div>
           <strong>{money(todayTotal)}</strong>
-          <div className="stat-note">Spent today</div>
         </div>
         <div className="stat">
           <div className="stat-label">
@@ -56,7 +61,6 @@ export default function OverviewSection({ expenses, open, onToggle, onRefresh })
             <small>This Week</small>
           </div>
           <strong>{money(weekTotal)}</strong>
-          <div className="stat-note">Monday to Sunday</div>
         </div>
         <div className="stat">
           <div className="stat-label">
@@ -64,7 +68,6 @@ export default function OverviewSection({ expenses, open, onToggle, onRefresh })
             <small>This Month</small>
           </div>
           <strong>{money(monthTotal)}</strong>
-          <div className="stat-note">Current calendar month</div>
         </div>
         <div className="stat">
           <div className="stat-label">
@@ -72,15 +75,13 @@ export default function OverviewSection({ expenses, open, onToggle, onRefresh })
             <small>This Year</small>
           </div>
           <strong>{money(yearSum)}</strong>
-          <div className="stat-note">Current calendar year</div>
         </div>
-        <div className="stat">
+        <div className="stat" title="This year total divided by days elapsed this year">
           <div className="stat-label">
             <span className="dot" aria-hidden="true" />
-            <small>Average</small>
+            <small>Daily average</small>
           </div>
           <strong>{money(dailyAvgTotal)}</strong>
-          <div className="stat-note">Per day this year</div>
         </div>
       </div>
     </Section>

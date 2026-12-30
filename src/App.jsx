@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
-import { defaultFilters } from "./lib/constants.js";
+import { addDays, defaultFilters, today } from "./lib/constants.js";
 import Header from "./components/Header.jsx";
 import AuthView from "./components/AuthView.jsx";
 import OverviewSection from "./components/OverviewSection.jsx";
 import LedgerSection from "./components/LedgerSection.jsx";
+import TrashPage from "./components/TrashPage.jsx";
 import ExpenseFormSection from "./components/ExpenseFormSection.jsx";
 import AddMemberSection from "./components/AddMemberSection.jsx";
 
@@ -13,6 +14,8 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [members, setMembers] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [trash, setTrash] = useState([]);
+  const [view, setView] = useState("home"); // "home" (dashboard) or "trash" (separate page)
   const [filters, setFilters] = useState(defaultFilters);
   const [openSections, setOpenSections] = useState({
     overview: true,
@@ -86,6 +89,19 @@ export default function App() {
     if (e.error) throw e.error;
     setMembers(m.data || []);
     setExpenses(e.data || []);
+
+    // Trash keeps deleted items for 30 days; older entries are cleared here.
+    // Non-fatal if the trash table does not exist yet (run the updated
+    // schema.sql in Supabase).
+    const retentionCutoff = new Date(Date.now() - 30 * 86400000).toISOString();
+    await supabase.from("trash").delete().lt("deleted_at", retentionCutoff);
+    const t = await supabase
+      .from("trash")
+      .select(
+        "id,original_id,description,for_member_id,category,amount,date,deleted_at,members(name)"
+      )
+      .order("deleted_at", { ascending: false });
+    setTrash(t.error ? [] : t.data || []);
   }, []);
 
   // Load data on login; clear in-memory data and reset filters on logout.
@@ -93,6 +109,8 @@ export default function App() {
     if (!isLoggedIn) {
       setMembers([]);
       setExpenses([]);
+      setTrash([]);
+      setView("home");
       setFilters(defaultFilters());
       setOpenSections({
         overview: true,
@@ -175,14 +193,69 @@ export default function App() {
   }
 
   async function handleDeleteExpense(id) {
-    if (!window.confirm("Delete this expense?")) return;
+    const expense = expenses.find((e) => e.id === id);
+    if (!expense) return;
+    if (expense.date < addDays(today(), -30)) {
+      notify("Expenses older than 30 days cannot be deleted.", true);
+      return;
+    }
+    if (!window.confirm("Delete this expense? It will be kept in Trash for 30 days.")) return;
     try {
+      // Copy to Trash first so a failed copy never loses the record.
+      const { error: trashError } = await supabase.from("trash").insert({
+        original_id: expense.id,
+        description: expense.description,
+        for_member_id: expense.for_member_id,
+        category: expense.category,
+        amount: expense.amount,
+        date: expense.date,
+        created_at: expense.created_at,
+      });
+      if (trashError) throw trashError;
       const { error } = await supabase.from("expenses").delete().eq("id", id);
       if (error) throw error;
       await loadData();
-      notify("Expense deleted.");
+      notify("Expense deleted. Find it in Trash for the next 30 days.");
     } catch (err) {
       notify(err.message || "Could not delete expense.", true);
+    }
+  }
+
+  async function handleRestoreExpense(trashId) {
+    const item = trash.find((t) => t.id === trashId);
+    if (!item) return;
+    try {
+      const row = {
+        description: item.description,
+        for_member_id: item.for_member_id,
+        category: item.category,
+        amount: item.amount,
+        date: item.date,
+        created_at: item.created_at,
+      };
+      if (item.original_id) row.id = item.original_id;
+      const { error: restoreError } = await supabase.from("expenses").insert(row);
+      if (restoreError) throw restoreError;
+      const { error: removeError } = await supabase
+        .from("trash")
+        .delete()
+        .eq("id", item.id);
+      if (removeError) throw removeError;
+
+      // Show the restored row in the ledger, widening the date filter if needed.
+      setView("home");
+      setFilters((prev) => ({
+        ...prev,
+        from: prev.from && item.date < prev.from ? item.date : prev.from,
+        to: prev.to && item.date > prev.to ? item.date : prev.to,
+      }));
+      setOpenSections((prev) => ({ ...prev, ledger: true }));
+      scrollLedgerRef.current = true;
+
+      await loadData();
+      notify("Expense restored.");
+    } catch (err) {
+      notify(err.message || "Could not restore expense.", true);
     }
   }
 
@@ -194,7 +267,15 @@ export default function App() {
 
   return (
     <>
-      <Header isLoggedIn={isLoggedIn} onLogout={handleLogout} />
+      <Header
+        isLoggedIn={isLoggedIn}
+        onLogout={handleLogout}
+        trashView={view === "trash"}
+        trashCount={trash.length}
+        onToggleTrashView={() =>
+          setView((v) => (v === "trash" ? "home" : "trash"))
+        }
+      />
 
       <main>
         {!supabaseConfigured && (
@@ -210,6 +291,12 @@ export default function App() {
           </section>
         ) : !isLoggedIn ? (
           <AuthView configured={supabaseConfigured} onSignIn={handleSignIn} />
+        ) : view === "trash" ? (
+          <TrashPage
+            trash={trash}
+            onRestore={handleRestoreExpense}
+            onBack={() => setView("home")}
+          />
         ) : (
           <section>
             <div className="sections-stack">

@@ -1,13 +1,26 @@
--- Family Expense Ledger: exactly two application tables: members and expenses.
--- Run this in Supabase SQL Editor. The shared family login owns all records.
+-- Family Expense Ledger: members and expenses, plus trash (deleted expenses kept
+-- for 30 days after deletion, then cleared; restorable in that window).
+-- Run this whole file in the Supabase SQL Editor: every statement is idempotent,
+-- so it is safe to re-run at any time. On an existing project you may also run
+-- only section 5 (Trash) to add the trash table.
+
+-- ============================================================
+-- 1. Extensions
+-- ============================================================
 create extension if not exists pgcrypto;
 
+-- ============================================================
+-- 2. Members table
+-- ============================================================
 create table if not exists public.members (
   id uuid primary key default gen_random_uuid(),
   name varchar(60) not null check (char_length(trim(name)) between 1 and 60),
   created_at timestamptz not null default now()
 );
 
+-- ============================================================
+-- 3. Expenses table
+-- ============================================================
 create table if not exists public.expenses (
   id uuid primary key default gen_random_uuid(),
   description text not null check (char_length(trim(description)) between 1 and 200),
@@ -21,6 +34,9 @@ create table if not exists public.expenses (
 create index if not exists expenses_date_idx on public.expenses(date desc);
 create index if not exists expenses_for_member_idx on public.expenses(for_member_id);
 
+-- ============================================================
+-- 4. Row level security, policies and grants (members, expenses)
+-- ============================================================
 alter table public.members enable row level security;
 alter table public.expenses enable row level security;
 
@@ -34,15 +50,10 @@ create policy "shared family account manages expenses" on public.expenses
 for all to authenticated using (auth.uid() is not null)
 with check (auth.uid() is not null);
 
--- General expenses have for_member_id = NULL.
--- Only authenticated users can access data. Do not enable anonymous access.
--- The shared login intentionally gives all family users equal permissions.
+-- Remove the duplicate-named policies created by older versions of this file.
+drop policy if exists "Authenticated users can manage members" on public.members;
+drop policy if exists "Authenticated users can manage expenses" on public.expenses;
 
--- Enable Row Level Security
-ALTER TABLE public.members ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
-
--- Grant permissions to authenticated users
 GRANT SELECT, INSERT, UPDATE, DELETE
 ON TABLE public.members
 TO authenticated;
@@ -51,18 +62,36 @@ GRANT SELECT, INSERT, UPDATE, DELETE
 ON TABLE public.expenses
 TO authenticated;
 
--- Members access policy
-CREATE POLICY "Authenticated users can manage members"
-ON public.members
-FOR ALL
-TO authenticated
-USING (auth.uid() IS NOT NULL)
-WITH CHECK (auth.uid() IS NOT NULL);
+-- General expenses have for_member_id = NULL.
+-- Only authenticated users can access data. Do not enable anonymous access.
+-- The shared login intentionally gives all family users equal permissions.
 
--- Expenses access policy
-CREATE POLICY "Authenticated users can manage expenses"
-ON public.expenses
-FOR ALL
-TO authenticated
-USING (auth.uid() IS NOT NULL)
-WITH CHECK (auth.uid() IS NOT NULL);
+-- ============================================================
+-- 5. Trash table (new) — run this section alone on existing projects
+-- ============================================================
+create extension if not exists pgcrypto;
+
+create table if not exists public.trash (
+  id uuid primary key default gen_random_uuid(),
+  original_id uuid null,
+  description text not null check (char_length(trim(description)) between 1 and 200),
+  for_member_id uuid null references public.members(id) on delete set null,
+  category varchar(60) not null check (char_length(trim(category)) between 1 and 60),
+  amount numeric(12,2) not null check (amount > 0),
+  date date not null,
+  created_at timestamptz not null default now(),
+  deleted_at timestamptz not null default now()
+);
+
+create index if not exists trash_deleted_at_idx on public.trash(deleted_at desc);
+
+alter table public.trash enable row level security;
+
+drop policy if exists "shared family account manages trash" on public.trash;
+create policy "shared family account manages trash" on public.trash
+for all to authenticated using (auth.uid() is not null)
+with check (auth.uid() is not null);
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLE public.trash
+TO authenticated;

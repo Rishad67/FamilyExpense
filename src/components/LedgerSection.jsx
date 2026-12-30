@@ -1,5 +1,8 @@
-import { CATEGORIES, money } from "../lib/constants.js";
+import { useEffect, useState } from "react";
+import { addDays, CATEGORIES, money, today } from "../lib/constants.js";
 import Section from "./Section.jsx";
+
+const PAGE_SIZE = 20;
 
 export default function LedgerSection({
   expenses,
@@ -31,12 +34,26 @@ export default function LedgerSection({
     ? "From date must be on or before To date."
     : "No expenses found for these filters.";
 
+  const [page, setPage] = useState(1);
+  // Any filter change starts again from the first page of results.
+  useEffect(() => setPage(1), [from, to, category, member]);
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  // Clamp in case deletions or refreshes shrink the result set below the current page.
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = visible.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
   const update = (key, value) => onFiltersChange({ ...filters, [key]: value });
+
+  // Only expenses dated within the last 30 days may be deleted.
+  const deletableFrom = addDays(today(), -30);
 
   return (
     <Section
       title="Expense ledger"
-      subtitle="Filter and browse household expense records"
       side={
         <span className="count-pill">
           {`${visible.length} record${visible.length === 1 ? "" : "s"} · ${money(visibleTotal)}`}
@@ -100,11 +117,8 @@ export default function LedgerSection({
             ))}
           </select>
         </div>
-      </div>
-
-      <div className="filters-actions">
         <button
-          className="secondary btn-small"
+          className="secondary filter-reset-btn"
           type="button"
           onClick={onResetFilters}
         >
@@ -114,7 +128,7 @@ export default function LedgerSection({
 
       <div className="list-wrap">
         {visible.length ? (
-          visible.map((e) => (
+          pageItems.map((e) => (
             <article className="expense-row" key={e.id}>
               <div className="expense-main">
                 <div className="expense-title">{e.description}</div>
@@ -128,9 +142,18 @@ export default function LedgerSection({
                 <button
                   className="danger smallbtn"
                   type="button"
+                  disabled={e.date < deletableFrom}
                   onClick={() => onDeleteExpense(e.id)}
-                  title="Delete expense"
-                  aria-label="Delete expense"
+                  title={
+                    e.date < deletableFrom
+                      ? "Only expenses from the last 30 days can be deleted"
+                      : "Delete expense"
+                  }
+                  aria-label={
+                    e.date < deletableFrom
+                      ? "Delete unavailable for expenses older than 30 days"
+                      : "Delete expense"
+                  }
                 >
                   ×
                 </button>
@@ -141,6 +164,30 @@ export default function LedgerSection({
           <p className="empty-state">{emptyText}</p>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <nav className="pager" aria-label="Expense list pages">
+          <button
+            className="secondary btn-small"
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <span className="pager-info" aria-current="page">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            className="secondary btn-small"
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
     </Section>
   );
 }

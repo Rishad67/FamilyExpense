@@ -111,13 +111,12 @@ export default function ExpenseFormSection({
   return (
     <Section
       title="Add expense"
-      subtitle="Add one expense directly, or queue several to save together"
       open={open}
       onToggle={onToggle}
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="expense-form-grid">
-          <div className="span-2">
+          <div>
             <label htmlFor="description">Description</label>
             <input
               ref={descriptionRef}
@@ -184,9 +183,8 @@ export default function ExpenseFormSection({
         </div>
 
         <p className="muted form-tip">
-          Use <strong>Add to list</strong> to queue multiple expenses, then press{" "}
-          <strong>Save</strong> once to update all of them. Or press <strong>Save</strong>{" "}
-          directly for a single expense.
+          Queue several with <strong>Add to list</strong> and save in one batch, or{" "}
+          <strong>Save</strong> a single expense directly.
         </p>
 
         <div className="form-actions">

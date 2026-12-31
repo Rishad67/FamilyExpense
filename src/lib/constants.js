@@ -8,15 +8,13 @@ export const CATEGORIES = [
   "Education",
   "Shopping",
   "Asset",
-  "Donation",
+  "Donation & Gifts",
 ];
 
 export const money = (n) =>
-  new Intl.NumberFormat("en-BD", {
-    style: "currency",
-    currency: "BDT",
-    maximumFractionDigits: 2,
-  }).format(Number(n || 0));
+  `৳${new Intl.NumberFormat("en-BD", {
+    maximumFractionDigits: 0,
+  }).format(Number(n || 0))}`;
 
 export const today = () => new Date().toLocaleDateString("en-CA");
 

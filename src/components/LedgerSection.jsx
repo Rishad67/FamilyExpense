@@ -53,9 +53,17 @@ export default function LedgerSection({
     <Section
       title="Expense ledger"
       side={
-        <span className="count-pill">
-          {`${visible.length} record${visible.length === 1 ? "" : "s"} · ${money(visibleTotal)}`}
-        </span>
+        <>
+          <span className="count-pill">
+            {`${visible.length} record${visible.length === 1 ? "" : "s"}`}
+          </span>
+          <span
+            className="count-pill total-pill"
+            title={`Sum of all ${visible.length} matching entries across all pages`}
+          >
+            {`Total ${money(visibleTotal)}`}
+          </span>
+        </>
       }
       open={open}
       onToggle={onToggle}

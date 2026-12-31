@@ -315,6 +315,7 @@ export default function App() {
         onToggleView={(target) =>
           setView((v) => (v === target ? "home" : target))
         }
+        onNavigateHome={() => setView("home")}
       />
 
       <main>
@@ -378,7 +379,7 @@ export default function App() {
               />
             </div>
             <div className="footer">
-              Family Expense Ledger · BDT (৳) · Shared household records
+              Family Expense Ledger · ৳ · Shared household records
             </div>
           </section>
         )}

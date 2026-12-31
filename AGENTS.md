@@ -19,7 +19,7 @@
 - `src/App.jsx`: top-level state and orchestration — auth session, `members`/`expenses` data loading, ledger `filters` (`defaultFilters()`), `openSections` (overview `true`, others `false`), toast notifications, CRUD handlers, visibilitychange auto-refresh, and section order: Overview → Expense ledger → Add expense → Members.
 - `src/components/`:
   - `Section.jsx`: controlled `<details>` wrapper (`e.preventDefault()` on summary click + `onToggle`). Keep `<details>` controlled via this component.
-  - `OverviewSection.jsx`: Today / This Week (Mon–Sun) / This Month / This Year / Average (This Year ÷ days elapsed in current year).
+  - `OverviewSection.jsx`: two groups of 3 stats — **Totals** (Today / This Month / This Year), and **Averages** (Daily = This Year ÷ days elapsed this year / Monthly = This Year ÷ months elapsed this year / Yearly = all-time total ÷ years with recorded expenses).
   - `LedgerSection.jsx`: From/To/Category/Member filters (`"all"` and `"general"` values) and expense list with delete.
   - `ExpenseFormSection.jsx`: local form state (`defaultExpenseForm()`) and local batch `drafts` state. **Add to list** queues a row and resets **all** form fields via `defaultExpenseForm()` (date back to today). **Save** submits queued drafts plus any filled-in form row in one `insert(rows)` batch. Unmounting on logout discards unsaved drafts.
   - `AddMemberSection.jsx`: header titled **Members** with `.member-list` chips in the summary header (`afterTitle`); form inside section body.

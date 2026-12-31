@@ -28,46 +28,62 @@ export default function AuthView({ configured, onSignIn }) {
   }
 
   return (
-    <section className="panel auth-wrap">
-      <span className="section-kicker">Welcome</span>
-      <h2>Family sign in</h2>
-      <p className="auth-intro">
-        Sign in with your shared family account to view and manage household expenses.
-      </p>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="username"
-          required
-          placeholder="family@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          placeholder="Enter your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button className="wide" type="submit" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
-      <p className="muted stack-sm">
-        Shared account is created in Supabase Authentication → Users.
-      </p>
-      <div
-        className={`muted stack-sm${message?.error ? " error" : ""}`}
-        role="status"
-        aria-live="polite"
-      >
-        {message?.text || ""}
+    <section className="auth-page">
+      <div className="auth-card">
+        <aside className="auth-hero">
+          <div className="auth-logo-tile">
+            <img
+              className="auth-logo"
+              src="/icon.svg"
+              alt="Family Expense Ledger logo"
+              width="64"
+              height="64"
+            />
+          </div>
+          <div className="auth-hero-copy">
+            <h2>Shared household expenses, simply tracked.</h2>
+          </div>
+        </aside>
+
+        <div className="auth-form-panel">
+          <h2>Sign in</h2>
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="username"
+                required
+                placeholder="family@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <button className="wide auth-submit" type="submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+          <div
+            className={`auth-message${message?.error ? " error" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
+            {message?.text || ""}
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -4,19 +4,26 @@ export default function Header({
   view,
   trashCount,
   onToggleView,
+  onNavigateHome,
 }) {
   return (
     <header className="top">
       <div className="top-inner">
-        <div className="brand-wrap">
-          <div className="brand-mark" aria-hidden="true">
+        <button
+          className="brand-wrap brand-home"
+          type="button"
+          onClick={onNavigateHome}
+          title="Go to home"
+          aria-label="Go to home"
+        >
+          <span className="brand-mark" aria-hidden="true">
             🌿
-          </div>
-          <div>
-            <div className="brand">Family Expense Ledger</div>
-            <div className="sub">Shared household expenses</div>
-          </div>
-        </div>
+          </span>
+          <span>
+            <span className="brand">Family Expense Ledger</span>
+            <span className="sub">Shared household expenses</span>
+          </span>
+        </button>
         {isLoggedIn && (
           <div className="top-actions">
             <button
